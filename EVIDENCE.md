@@ -47,3 +47,22 @@ setting admits a sponsored transaction from a vault of this size.
 - The pool also runs willPay at admission only to infer read/write
   sets and never rejects on that result; a decision counts at
   execution. Admission runs therefore do not consume quota.
+
+## v2 correction and ChallengeSponsor boundary evidence (2026-12-13)
+PaymentContext corrected to kit v0.19.0 layout (gasLimit uint64 slot 4,
+maxFeePerGas slot 5, effectivePriorityFeePerGas slot 6); setVaultMaxGasPrice
+added. Sponsor v2 deployed 0x28307a4d74C15aB1f352D06Cf285e11bcfc4A614
+tx 0xff99022250c3ed5419cb54b3cc371f816a18ca0f4cf29376d5d6888e03df37b9,
+configured against official ReferenceApp 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983,
+vault cap set to 10 gwei. Own-sponsor 0x53 still needs ~200 PROS water level.
+
+On-chain boundary evidence via ChallengeSponsor
+0xfa219F1493D5ee63cEbC266327E40F0A299D431B (type 0x53, gasLimit 200000,
+maxFeePerGas 10 gwei, effective 1 gwei):
+- B control run(1): tx 0x082d16059532f23da38870ca5841b7264b46d2944570397def49ce3e0ab41f39
+  status 1, QuotaReserved log, sender balance unchanged (sponsor paid).
+- C unauthorized run(1): tx 0xf193580ebdb1dffe639b3ab929d66bf7c6a1d95b800aa6b28c04e6ede0ed077e
+  status 0, no QuotaReserved log, declined (zero quota).
+- A application revert run(0): tx 0xdcc3d35899a21bffacab82061071e0ee5d5cf572ca1aa09138a831b5f65c3170
+  status 0 with QuotaReserved log, sender balance unchanged: approved
+  accounting persisted despite target revert.
