@@ -178,7 +178,7 @@ contract PharosSponsor is ISponsor {
     ///         consumes no quota. On acceptance the upfront cost
     ///         (gasLimit * maxFeePerGas) is deducted from the sender's quota and the
     ///         deduction persists even if the target call reverts.
-    /// @dev contextFlags is currently IGNORED: its bit semantics are undocumented
+    /// @dev effectivePriorityFeePerGas is not separately capped; maxFeePerGas is.
     ///      in every public source found (see README "Still unknown"). If Pharos
     ///      publishes the semantics, add a flags check here and bump the version.
     function willPay(PaymentContext calldata ctx) external override returns (bool) {
@@ -307,6 +307,14 @@ contract PharosSponsor is ISponsor {
     ///         do NOT depend on interface support (per the proposal), and a
     ///         pending withdrawal blocks new sponsorship until it clears, so do
     ///         not withdraw mid-challenge.
+    /// @notice Set this sponsor's Registry vault gas-price cap. Admission
+    ///         rejects any sponsored tx whose maxFeePerGas exceeds it, and
+    ///         the default cap is 0, so this must be set before funding
+    ///         can admit anything. Raising it also raises the water level.
+    function setVaultMaxGasPrice(uint256 priceWei) external onlyOwner {
+        registry.setMaxGasPrice(priceWei);
+    }
+
     function withdraw(uint256 amount) external onlyOwner {
         registry.withdraw(amount);
         emit Withdrawn(amount, registry.lockedBalanceOf(address(this)));
