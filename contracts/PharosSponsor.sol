@@ -27,9 +27,8 @@ import "./ISponsorRegistry.sol";
 ///        call later reverts. That is why quota is deducted inside willPay: the
 ///        deduction stands for reverting calls too (boundary test C behaviour).
 ///      - A REJECTED willPay rolls its frame back: no quota is consumed, no fee is
-///        charged, the transaction is never included. (Consequence: rejection events
-///        emitted here are only observable in direct/local calls; on a live 0x53
-///        rejection the node discards the frame, including its logs.)
+///        charged. The transaction is still included with a failed receipt and
+///        the sender pays its gas (observed on-chain, account C boundary).
 ///      - Quota is accounted as an upfront worst case: cost = gasLimit * maxFeePerGas.
 ///        Actual settlement (gasUsed * effectiveGasPrice) is done by the Registry at
 ///        block level and is always <= the reserved amount.
