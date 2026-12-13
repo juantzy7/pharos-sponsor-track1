@@ -5,14 +5,8 @@ pragma solidity ^0.8.24;
 /// @notice Verified first-hand 2026-12-06 against the live Atlantic layout in the
 ///         challenge starter kit:
 ///         https://raw.githubusercontent.com/code-tsao/pharos-sponsored-tx-challenge-starter-kit/main/tracks/01-policy-contract/contracts/ISponsor.sol
-/// @dev This is the LIVE Atlantic 8-field layout (campaign baseline v18.0). It DIFFERS
-///      from the PharosNetwork EIP draft, which puts `gasLimit uint64` in slot 4 and
-///      `maxPriorityFeePerGas` in slot 6. The live layout has `contextFlags uint64` in
-///      slot 4 and `gasLimit uint256` in slot 5, with no priority-fee field at all.
-///      Both layouts share the same canonical tuple type string, so both produce the
-///      same willPay selector 0x1e0cf379 (verified with `cast sig`) - a contract
-///      compiled against the draft layout would still be called, and would silently
-///      misread gasLimit / maxFeePerGas. Build against THIS layout only.
+/// @dev Layout per starter kit Atlantic v0.19.0: gasLimit uint64 slot 4,
+///      maxFeePerGas slot 5, effectivePriorityFeePerGas slot 6.
 interface ISponsor {
     struct Call {
         address to;
@@ -24,9 +18,9 @@ interface ISponsor {
         uint256 chainId;
         address sender;
         uint64 nonce;
-        uint64 contextFlags;
-        uint256 gasLimit;
+        uint64 gasLimit;
         uint256 maxFeePerGas;
+        uint256 effectivePriorityFeePerGas;
         Call[] calls;
         bytes payerData;
     }
