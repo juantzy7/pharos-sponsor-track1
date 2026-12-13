@@ -33,7 +33,6 @@ whether a transaction's gas is covered. It enforces:
 | `test/PharosSponsor.t.sol` | 30 Foundry tests (self-contained harness, no forge-std) |
 | `script/Deploy.s.sol` | Deployment + initial policy, parameterized by env vars |
 | `script/Fund.s.sol` | Registry funding via `fund()` |
-| `BUILD-NOTES.md` | What was verified, what was deliberately NOT copied, what is still unknown |
 
 ## Setup
 
@@ -125,7 +124,7 @@ explorer links, and before/after quota values for every test.
 
 | Item | Address |
 | --- | --- |
-| PharosSponsor (this contract) | 0x04DF87DF3fE0aACF914Ae38Cb75d0a1E1f17B9f1 |
+| PharosSponsor (this contract) | 0x28307a4d74C15aB1f352D06Cf285e11bcfc4A614 (v2, corrected PaymentContext) |
 | SponsorRegistry (Atlantic) | `0x6971878D08a820dCd2ac83a879752788aDE4F6C5` |
 | Warmup sponsor (FaucetSponsor) | `0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356` |
 | Core challenge sponsor (TargetedSponsor) | `0x78e4F60a08118F57b63f063bAC296cC38a4adA66` |
