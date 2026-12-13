@@ -78,6 +78,9 @@ contract MockRegistry is ISponsorRegistry {
         require(ok, "MockRegistry: transfer failed");
     }
 
+    mapping(address => uint256) public maxGasPriceOf;
+    function setMaxGasPrice(uint256 p) external override { maxGasPriceOf[msg.sender] = p; }
+    function claim() external override {}
     receive() external payable {}
 }
 
@@ -138,8 +141,8 @@ contract PharosSponsorTest is TestBase {
             chainId: block.chainid,
             sender: sender_,
             nonce: 0,
-            contextFlags: 0,
-            gasLimit: gasLimit_,
+            effectivePriorityFeePerGas: 0,
+            gasLimit: uint64(gasLimit_),
             maxFeePerGas: maxFee_,
             calls: calls,
             payerData: ""
@@ -195,8 +198,8 @@ contract PharosSponsorTest is TestBase {
             chainId: block.chainid,
             sender: sender,
             nonce: 0,
-            contextFlags: 0,
-            gasLimit: GAS_LIMIT,
+            effectivePriorityFeePerGas: 0,
+            gasLimit: uint64(GAS_LIMIT),
             maxFeePerGas: MAX_FEE,
             calls: calls,
             payerData: ""
@@ -247,8 +250,8 @@ contract PharosSponsorTest is TestBase {
             chainId: block.chainid,
             sender: sender,
             nonce: 0,
-            contextFlags: 0,
-            gasLimit: GAS_LIMIT,
+            effectivePriorityFeePerGas: 0,
+            gasLimit: uint64(GAS_LIMIT),
             maxFeePerGas: MAX_FEE,
             calls: new ISponsor.Call[](0),
             payerData: ""
@@ -338,8 +341,8 @@ contract PharosSponsorTest is TestBase {
             chainId: block.chainid,
             sender: sender,
             nonce: 0,
-            contextFlags: 0,
-            gasLimit: GAS_LIMIT,
+            effectivePriorityFeePerGas: 0,
+            gasLimit: uint64(GAS_LIMIT),
             maxFeePerGas: MAX_FEE,
             calls: calls,
             payerData: ""
