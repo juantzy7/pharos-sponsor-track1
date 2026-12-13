@@ -31,6 +31,7 @@ interface ISponsor {
     /// @dev Stateful writes made here persist even if the sponsored call later
     ///      reverts - that is what makes in-willPay quota deduction sound. If this
     ///      call fails or returns false, the frame is rolled back and the transaction
-    ///      is invalid (no receipt, no fee, no nonce increment).
+    ///      is declined at execution: the transaction is still included with a
+    ///      failed receipt and the sender pays its gas (observed on-chain).
     function willPay(PaymentContext calldata ctx) external returns (bool);
 }
