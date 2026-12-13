@@ -45,7 +45,7 @@ forge test
 
 No external dependencies: the repo has no `lib/` packages. The test harness is
 a minimal cheatcode interface + assertion base written for this repo (see
-`BUILD-NOTES.md` for why forge-std is absent).
+forge-std is deliberately absent).
 
 ## How it works
 
@@ -74,6 +74,11 @@ forge script script/Deploy.s.sol:DeployPharosSponsor \
   --rpc-url https://atlantic.dplabs-internal.com
 
 # 2. Deploy for real (use a cast wallet; NEVER paste a private key anywhere)
+# 3. Configure: setAllowedTarget, setAllowedSelector, setQuota per sender,
+#    then setVaultMaxGasPrice(10 gwei) BEFORE fund() - the Registry cap
+#    defaults to 0 and admission rejects every sponsored tx until it is set.
+#    Note the water level: locked balance must cover a full block at the cap
+#    (about 200 PROS at 10 gwei on Atlantic) before admission accepts.
 TARGET_APP=0x... \
 forge script script/Deploy.s.sol:DeployPharosSponsor \
   --rpc-url https://atlantic.dplabs-internal.com \
@@ -121,7 +126,7 @@ Quota reads: `remainingQuota(address)` / `quotaWei(address)` / `spentWei(address
 on this contract, plus `lockedBalance()` (Registry vault). Record tx hashes,
 explorer links, and before/after quota values for every test.
 
-## Deployed addresses (fill in after deploy)
+## Deployed addresses
 
 | Item | Address |
 | --- | --- |
