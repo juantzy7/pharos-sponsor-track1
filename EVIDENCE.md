@@ -66,3 +66,16 @@ maxFeePerGas 10 gwei, effective 1 gwei):
 - A application revert run(0): tx 0xdcc3d35899a21bffacab82061071e0ee5d5cf572ca1aa09138a831b5f65c3170
   status 0 with QuotaReserved log, sender balance unchanged: approved
   accounting persisted despite target revert.
+
+## Expected vs actual
+| Case | Expected | Actual |
+|---|---|---|
+| B run(1) control | accepted, sponsor pays | status 1, QuotaReserved, sender balance unchanged, quota 0.010 -> 0.008 |
+| C run(1) unauthorized | declined, no quota | status 0, no QuotaReserved, quota 0 -> 0, sender paid 0.000028612 PROS gas |
+| A run(0) app revert | approved then revert, quota deducted | status 0, QuotaReserved present, sender balance unchanged, quota 0.020 -> 0.018 |
+
+Note the C case: a sponsor decline at execution is still an included
+transaction and the sender pays its gas. That differs from an
+admission rejection (e.g. TX_SPONSOR_GASPRICE_TOO_HIGH), which never
+reaches the chain, and from an approved call whose target reverts,
+where the sponsor pays.
