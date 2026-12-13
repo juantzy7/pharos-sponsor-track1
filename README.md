@@ -58,8 +58,9 @@ a minimal cheatcode interface + assertion base written for this repo (see
 4. On acceptance it deducts `gasLimit * maxFeePerGas` from the sender's quota
    and returns `true`. On any failure it returns `false` and deducts nothing.
 
-`contextFlags` (field 4 of the live `PaymentContext`) is currently ignored:
-its bit semantics are undocumented in every public source found.
+PaymentContext follows the starter-kit Atlantic v0.19.0 layout
+(gasLimit uint64, maxFeePerGas, effectivePriorityFeePerGas).
+effectivePriorityFeePerGas is not separately capped; maxFeePerGas is.
 
 ## Deploy on Atlantic Testnet
 
@@ -112,7 +113,7 @@ mid-challenge — a pending withdrawal blocks new sponsorship until it clears.
 | Challenge test | How this sponsor demonstrates it |
 | --- | --- |
 | A. Account B control | Valid sponsored tx from B → accepted, `remainingQuota(B)` decreases by `gasLimit * maxFeePerGas`, `SponsorshipAccepted` emitted |
-| B. Account C unauthorized | C has zero quota → `willPay` returns false, no quota consumed, no fee, tx never included |
+| B. Account C unauthorized | C has zero quota → declined at execution, no quota consumed, sender still pays gas (observed on-chain, see EVIDENCE.md) |
 | C. Application-level revert | `run(0)` reverts in the target, but the accepted `willPay` already deducted quota — compare the quota change with test A |
 | D. Quota exhaustion (Track 1) | Repeated sponsored txs until `remainingQuota` hits 0 → later txs are rejected with reason `QUOTA_EXCEEDED` (7) |
 
@@ -127,29 +128,12 @@ explorer links, and before/after quota values for every test.
 | PharosSponsor (this contract) | 0x28307a4d74C15aB1f352D06Cf285e11bcfc4A614 (v2, corrected PaymentContext) |
 | SponsorRegistry (Atlantic) | `0x6971878D08a820dCd2ac83a879752788aDE4F6C5` |
 | Warmup sponsor (FaucetSponsor) | `0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356` |
-| Core challenge sponsor (TargetedSponsor) | `0x78e4F60a08118F57b63f063bAC296cC38a4adA66` |
-| Reference application | 0x8cd72Cc77b2804D5554e4DC24C0Eb99543Bb9207 (own ReferenceApp) |
+| ChallengeSponsor (boundary evidence) | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` |
+| Official ReferenceApp | `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` |
+| Own ReferenceApp (v1 target) | 0x8cd72Cc77b2804D5554e4DC24C0Eb99543Bb9207 |
 | Account A | `0x7AaA07D3B20f537bB81D53C170Aa6B532B6BD050` |
 | Account B | `0x538f522896B9342dC7090D36e95A06d5bE41d48A` |
 | Account C | `0xee49591eA858612C774aBdc823c60dB92aad3832` |
-
-## Still unknown (blocking live tests, not the build)
-
-- **Reference app address.** Not published in the Notion page, the docs, or the
-  kit defaults (`PHAROS_REFERENCE_APP` must be supplied out-of-band, expected
-  via the Challenge Guide / Pharos Discord after registration). Its interface
-  is `run(uint256) returns (uint256)` / `ping() returns (bool)`; `run(0)`
-  reverts, positive input succeeds.
-- **`contextFlags` bit semantics.** Field 4 of the live `PaymentContext` is
-  named but undefined in every public source found. This contract ignores it.
-- **A/B/C account pack.** Received 2026-12-09 (cohort_23); addresses above.
-  Do NOT commit private keys or seed phrases anywhere in this repo — the
-  kit's proof-pack scans for them, and the challenge forbids including
-  credentials in the submission.
-- **Starter-kit provenance.** The kit repo lives under a personal GitHub
-  account (`code-tsao`), not the `PharosNetwork` org, and is not linked from
-  the challenge page. Confirm it is the distributed starter via the Pharos
-  Discord before treating it as authoritative.
 
 ## Threat model and known limitations
 
@@ -157,32 +141,28 @@ explorer links, and before/after quota values for every test.
   willPay and persists if the sponsored call reverts. This is a deliberate
   design decision: it prevents free-griefing via reverting calls. Actual
   settlement by the Registry is always at or below the reserved amount.
-- If the node calls willPay more than once for one transaction (mempool
-  validation plus execution), quota could be deducted more than once.
-  contextFlags semantics are undocumented in public sources, so this
-  contract cannot distinguish a simulation call from execution yet.
+- The pool runs willPay at admission only to infer read/write sets and
+  never rejects on that result (starter kit v0.19.0); a decision counts
+  at execution, so admission runs do not consume quota.
 - A direct (non-0x53) call to willPay can emit a SponsorshipAccepted event
   without any real sponsorship. Events are therefore not proof of payment;
   the Registry vault balance and the transaction receipt are.
 - calls[].value is not separately capped; value is always supplied by the
   sender from its own balance, the payer funds gas only.
 - transferOwnership is single-step and setRegistry is an owner trust point.
-- Total configured quota (A+B = 0.02 PHRS) exceeds the current vault
-  (0.025 PHRS locked, but see below); quota is an authorization ceiling,
-  not a solvency guarantee.
+- Quota is an authorization ceiling, not a solvency guarantee; the
+  Registry water level (below) is the binding funding constraint.
 
 ## Live boundary test status (2026-12-13)
 
-Deployed and configured on Atlantic Testnet (sponsor and ReferenceApp
-addresses above, target+selector allowlisted, quota A/B 0.01 PHRS, C 0,
-vault funded through the Registry, ERC-165 probes passed at lock time).
-A hand-rolled type-0x53 encoder was used to submit the B control and C
-unauthorized boundary transactions. Both were rejected by the node with
-TX_SPONSOR_GASPRICE_TOO_HIGH before willPay was reached: the Registry
-water level requires the vault to cover a full block of sponsored
-transactions at its gas-price cap (about 200 PROS at a 10 gwei cap on
-Atlantic), while the cohort wallet pack funds each account with about
-0.02 PHRS. With a 1 gwei base fee there is no cap setting that admits a
-transaction from a vault of this size. The boundary behaviour itself is
-covered by the local test suite (33 tests passing); on-chain 0x53
-evidence is blocked on vault funding, not on the contract.
+Sponsor v2 deployed and configured on Atlantic Testnet against the
+official ReferenceApp, vault gas-price cap set to 10 gwei. Its own
+vault is unfunded: Registry admission requires a locked balance above
+the water level (about 200 PROS at a 10 gwei cap), far beyond the
+cohort wallet pack, so own-sponsor 0x53 evidence awaits organizer
+funding. On-chain boundary evidence was completed through
+ChallengeSponsor instead, per starter-kit guidance: B control run(1)
+succeeded with sender balance unchanged, C unauthorized run(1) was
+declined and C still paid gas, A run(0) reverted in the application
+with quota deducted and sender balance unchanged. Full tx hashes,
+receipts and quota deltas are in EVIDENCE.md.
